@@ -1,0 +1,29 @@
+{
+  "name": "@kyronixai/cli",
+  "version": "0.1.0",
+  "description": "Kyronix CLI — scaffold, deploy, and manage Kyronix AI agents",
+  "type": "module",
+  "bin": {
+    "kyronix": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/cli.ts",
+    "test": "tsx --test test/cli.test.ts"
+  },
+  "dependencies": {
+    "yaml": "^2.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
