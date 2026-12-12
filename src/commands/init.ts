@@ -35,13 +35,17 @@ function buildAgentYaml(agentName: string): string {
   return `name: ${agentName}
 description: Helps shoppers find products, manage their cart, and check orders.
 tools:
-  - name: search_products
-    description: Search the catalog by keyword.
-    parameters:
-      query:
-        type: string
-        description: Words to search for.
-        required: true
+  inbuilt:
+    - read_file
+    - list_dir
+  custom:
+    - name: search_products
+      description: Search the catalog by keyword.
+      parameters:
+        query:
+          type: string
+          description: Words to search for.
+          required: true
 `;
 }
 

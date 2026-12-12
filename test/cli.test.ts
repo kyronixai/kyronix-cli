@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { parseAgentYaml, toCreateToolInputs } from "../src/agentYaml.js";
+import { parseAgentYaml, resolveToolInputs, toCreateToolInputs } from "../src/agentYaml.js";
 import { runDeploy } from "../src/commands/deploy.js";
 import { runInit } from "../src/commands/init.js";
 import { runLogin } from "../src/commands/login.js";
@@ -72,6 +72,85 @@ test("runInit scaffolds TypeScript and Go projects", async () => {
   } finally {
     await fs.rm(tmp, { recursive: true, force: true });
   }
+});
+
+test("parseAgentYaml & resolveToolInputs resolve inbuilt tools from catalog and custom tools", () => {
+  const yamlText = `
+name: studio-agent
+description: Coding studio agent
+tools:
+  inbuilt:
+    - read_file
+    - terminal
+  custom:
+    - name: raise_pull_request
+      description: Raise a GitHub PR
+      parameters:
+        title:
+          type: string
+          required: true
+        base:
+          type: string
+`;
+  const spec = parseAgentYaml(yamlText);
+  assert.equal(spec.inbuiltTools.length, 2);
+  assert.equal(spec.tools.length, 1);
+
+  const catalog = [
+    {
+      agentSlug: "coding",
+      agentName: "Coding Agent",
+      tools: [
+        {
+          name: "read_file",
+          description: "Reads a file.",
+          agentSlug: "coding",
+          params: ["path"],
+        },
+        {
+          name: "terminal",
+          description: "Runs a shell command.",
+          agentSlug: "coding",
+          params: ["command", "cwd"],
+        },
+      ],
+    },
+  ];
+
+  const resolved = resolveToolInputs(spec, catalog);
+  assert.equal(resolved.length, 3);
+  assert.deepEqual(resolved[0], {
+    name: "read_file",
+    description: "Reads a file.",
+    params: ["path"],
+    disabled: false,
+    isBuiltin: true,
+    sourceAgent: "coding",
+  });
+  assert.deepEqual(resolved[1], {
+    name: "terminal",
+    description: "Runs a shell command.",
+    params: ["command", "cwd"],
+    disabled: false,
+    isBuiltin: true,
+    sourceAgent: "coding",
+  });
+  assert.deepEqual(resolved[2], {
+    name: "raise_pull_request",
+    description: "Raise a GitHub PR",
+    params: ["title", "base"],
+    disabled: false,
+    isBuiltin: false,
+  });
+
+  assert.throws(
+    () =>
+      resolveToolInputs(
+        parseAgentYaml(`name: bad\ntools:\n  inbuilt:\n    - nonexistent_tool`),
+        catalog,
+      ),
+    /Unknown inbuilt tool 'nonexistent_tool'/,
+  );
 });
 
 test("login, project create, and deploy (create + update) work against KyronixCore API", async () => {
@@ -163,6 +242,31 @@ test("login, project create, and deploy (create + update) work against KyronixCo
           description: body.description,
           tools: body.tools,
         }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    if (method === "GET" && url === "/api/customagents/tools/catalog") {
+      return new Response(
+        JSON.stringify([
+          {
+            agentSlug: "coding",
+            agentName: "Coding Agent",
+            tools: [
+              {
+                name: "read_file",
+                description: "Reads the contents of an existing file in the project workspace.",
+                agentSlug: "coding",
+                params: ["path"],
+              },
+              {
+                name: "list_dir",
+                description: "Lists files and directories in the workspace.",
+                agentSlug: "coding",
+                params: ["path"],
+              },
+            ],
+          },
+        ]),
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
@@ -286,4 +390,83 @@ test("login, project create, and deploy (create + update) work against KyronixCo
     }
     await fs.rm(tmp, { recursive: true, force: true });
   }
+});
+
+test("parseAgentYaml & resolveToolInputs resolve inbuilt tools from catalog and custom tools", () => {
+  const yamlText = `
+name: studio-agent
+description: Coding studio agent
+tools:
+  inbuilt:
+    - read_file
+    - terminal
+  custom:
+    - name: raise_pull_request
+      description: Raise a GitHub PR
+      parameters:
+        title:
+          type: string
+          required: true
+        base:
+          type: string
+`;
+  const spec = parseAgentYaml(yamlText);
+  assert.equal(spec.inbuiltTools.length, 2);
+  assert.equal(spec.tools.length, 1);
+
+  const catalog = [
+    {
+      agentSlug: "coding",
+      agentName: "Coding Agent",
+      tools: [
+        {
+          name: "read_file",
+          description: "Reads a file.",
+          agentSlug: "coding",
+          params: ["path"],
+        },
+        {
+          name: "terminal",
+          description: "Runs a shell command.",
+          agentSlug: "coding",
+          params: ["command", "cwd"],
+        },
+      ],
+    },
+  ];
+
+  const resolved = resolveToolInputs(spec, catalog);
+  assert.equal(resolved.length, 3);
+  assert.deepEqual(resolved[0], {
+    name: "read_file",
+    description: "Reads a file.",
+    params: ["path"],
+    disabled: false,
+    isBuiltin: true,
+    sourceAgent: "coding",
+  });
+  assert.deepEqual(resolved[1], {
+    name: "terminal",
+    description: "Runs a shell command.",
+    params: ["command", "cwd"],
+    disabled: false,
+    isBuiltin: true,
+    sourceAgent: "coding",
+  });
+  assert.deepEqual(resolved[2], {
+    name: "raise_pull_request",
+    description: "Raise a GitHub PR",
+    params: ["title", "base"],
+    disabled: false,
+    isBuiltin: false,
+  });
+
+  assert.throws(
+    () =>
+      resolveToolInputs(
+        parseAgentYaml(`name: bad\ntools:\n  inbuilt:\n    - nonexistent_tool`),
+        catalog,
+      ),
+    /Unknown inbuilt tool 'nonexistent_tool'/,
+  );
 });

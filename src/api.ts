@@ -1,3 +1,20 @@
+export interface BuiltinToolCatalogItem {
+  name: string;
+  displayName?: string;
+  description: string;
+  category?: string;
+  agentSlug: string;
+  agentName?: string;
+  params: string[];
+}
+
+export interface BuiltinAgentGroup {
+  agentSlug: string;
+  agentName: string;
+  description?: string;
+  tools: BuiltinToolCatalogItem[];
+}
+
 export interface CreateToolInput {
   name: string;
   description?: string;
@@ -188,6 +205,10 @@ export class KyronixClient {
     description?: string;
   }): Promise<Project> {
     return this.request<Project>("POST", "/api/projects", input);
+  }
+
+  async getBuiltinToolCatalog(): Promise<BuiltinAgentGroup[]> {
+    return this.request<BuiltinAgentGroup[]>("GET", "/api/customagents/tools/catalog");
   }
 
   async listCustomAgents(): Promise<CustomAgent[]> {

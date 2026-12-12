@@ -1,7 +1,7 @@
 import path from "node:path";
 import { stdin as input, stdout as output } from "node:process";
 import readline from "node:readline/promises";
-import { readAgentYamlFile, toCreateToolInputs } from "../agentYaml.js";
+import { readAgentYamlFile, resolveToolInputs, toCreateToolInputs } from "../agentYaml.js";
 import { KyronixClient } from "../api.js";
 import {
   loadConfig,
@@ -57,7 +57,10 @@ export async function runDeploy(options: DeployOptions): Promise<{
   const client = new KyronixClient(baseUrl, token);
 
   const spec = await readAgentYamlFile(agentFile);
-  const tools = toCreateToolInputs(spec);
+  const tools =
+    spec.inbuiltTools.length > 0
+      ? resolveToolInputs(spec, await client.getBuiltinToolCatalog())
+      : toCreateToolInputs(spec);
   const state = await loadProjectState(cwd);
 
   const selectedOrg = await selectOrganization(client, {
