@@ -57,18 +57,26 @@ test("runInit scaffolds TypeScript and Go projects", async () => {
     const tsDir = path.join(tmp, "ts-agent");
     const tsResult = await runInit({ dir: tsDir, stack: "ts", name: "ts-shop" });
     assert.equal(tsResult.stack, "ts");
-    const tsPkg = JSON.parse(await fs.readFile(path.join(tsDir, "package.json"), "utf8"));
-    assert.ok(tsPkg.dependencies["@kyronixai/runtime"]);
-    assert.ok(tsPkg.dependencies["@kyronixai/executer"]);
+    const tsServerPkg = JSON.parse(
+      await fs.readFile(path.join(tsDir, "server", "package.json"), "utf8"),
+    );
+    const tsClientPkg = JSON.parse(
+      await fs.readFile(path.join(tsDir, "client", "package.json"), "utf8"),
+    );
+    assert.ok(tsServerPkg.dependencies["@kyronixai/runtime"]);
+    assert.ok(tsClientPkg.dependencies["@kyronixai/executer"]);
+    const webUi = await fs.readFile(path.join(tsDir, "server", "public", "index.html"), "utf8");
+    assert.match(webUi, /ts-shop/);
     const gitignore = await fs.readFile(path.join(tsDir, ".gitignore"), "utf8");
     assert.match(gitignore, /^\.env$/m);
 
     const goDir = path.join(tmp, "go-agent");
     const goResult = await runInit({ dir: goDir, stack: "go", name: "go-shop" });
     assert.equal(goResult.stack, "go");
-    const goMod = await fs.readFile(path.join(goDir, "go.mod"), "utf8");
-    assert.match(goMod, /github\.com\/kyronixai\/runtime-go/);
-    assert.match(goMod, /github\.com\/kyronixai\/executor-go/);
+    const goServerMod = await fs.readFile(path.join(goDir, "server", "go.mod"), "utf8");
+    const goClientMod = await fs.readFile(path.join(goDir, "client", "go.mod"), "utf8");
+    assert.match(goServerMod, /github\.com\/kyronixai\/runtime-go/);
+    assert.match(goClientMod, /github\.com\/kyronixai\/executor-go/);
   } finally {
     await fs.rm(tmp, { recursive: true, force: true });
   }
@@ -259,10 +267,22 @@ test("login, project create, and deploy (create + update) work against KyronixCo
                 params: ["path"],
               },
               {
+                name: "write_file",
+                description: "Creates or overwrites a file in the workspace.",
+                agentSlug: "coding",
+                params: ["path", "content"],
+              },
+              {
                 name: "list_dir",
                 description: "Lists files and directories in the workspace.",
                 agentSlug: "coding",
                 params: ["path"],
+              },
+              {
+                name: "terminal",
+                description: "Executes a shell command in the workspace.",
+                agentSlug: "coding",
+                params: ["command", "cwd"],
               },
             ],
           },
